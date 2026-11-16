@@ -59,6 +59,21 @@ controllers:
       - {{ . }}
       {{- end }}
     {{- end }}
+    {{- if (and .Values.providerConfig .Values.providerConfig.gdc (or .Values.providerConfig.gdc.allowedTokenURIs .Values.providerConfig.gdc.allowedOrgClusterURLs)) }}
+    gdcConfig:
+      {{- if .Values.providerConfig.gdc.allowedTokenURIs }}
+      allowedTokenURIs:
+      {{- range .Values.providerConfig.gdc.allowedTokenURIs }}
+      - {{ . }}
+      {{- end }}
+      {{- end }}
+      {{- if .Values.providerConfig.gdc.allowedOrgClusterURLs }}
+      allowedOrgClusterURLs:
+      {{- range .Values.providerConfig.gdc.allowedOrgClusterURLs }}
+      - {{ . }}
+      {{- end }}
+      {{- end }}
+    {{- end }}
   source:
     sourceClass: {{ .Values.dnsClass }}
     targetClass: {{ .Values.nextGeneration.dnsClass }}
