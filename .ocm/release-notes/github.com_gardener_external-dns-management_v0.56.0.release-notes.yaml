@@ -1,0 +1,99 @@
+ocm:
+  component_name: github.com/gardener/external-dns-management
+  component_version: v0.56.0
+release_notes:
+- audience: operator
+  author:
+    hostname: github.com
+    type: githubUser
+    username: MartinWeindel
+  category: other
+  contents: '[next-generation] Add configurable URL allow-lists for `gdch-dns` provider'
+  mimetype: text/markdown
+  reference: '[#1293](https://github.com/gardener/external-dns-management/pull/1293)'
+  type: standard
+- audience: operator
+  author:
+    hostname: github.com
+    type: githubUser
+    username: MartinWeindel
+  category: other
+  contents: '[next-generation] Avoid holding global account-map lock across provider
+    network I/O'
+  mimetype: text/markdown
+  reference: '[#1255](https://github.com/gardener/external-dns-management/pull/1255)'
+  type: standard
+- audience: user
+  author:
+    hostname: github.com
+    type: githubUser
+    username: MartinWeindel
+  category: other
+  contents: '[next-generation] Restrict `DNSAnnotation` cross-namespace resourceRef
+    under `DNSProviderNamespaceRestriction`'
+  mimetype: text/markdown
+  reference: '[#1245](https://github.com/gardener/external-dns-management/pull/1245)'
+  type: standard
+- audience: operator
+  author:
+    hostname: github.com
+    type: githubUser
+    username: MartinWeindel
+  category: other
+  contents: Sanitize zone-listing errors for OpenStack and Netlify providers
+  mimetype: text/markdown
+  reference: '[#1265](https://github.com/gardener/external-dns-management/pull/1265)'
+  type: standard
+- audience: operator
+  author:
+    hostname: github.com
+    type: githubUser
+    username: MartinWeindel
+  category: other
+  contents: '[next-generation] Improve DNS lookups and lock contention in lookup processor'
+  mimetype: text/markdown
+  reference: '[#1241](https://github.com/gardener/external-dns-management/pull/1241)'
+  type: standard
+- audience: operator
+  author:
+    hostname: github.com
+    type: githubUser
+    username: MartinWeindel
+  category: other
+  contents: '[next-generation] Add configurable auth-URL allow-list for `openstack-designate`'
+  mimetype: text/markdown
+  reference: '[#1248](https://github.com/gardener/external-dns-management/pull/1248)'
+  type: standard
+- audience: operator
+  author:
+    hostname: github.com
+    type: githubUser
+    username: dilipkumar2k6
+  category: bugfix
+  contents: Fixed cached GDC STS tokens not being invalidated on HTTP `401 Unauthorized`
+    responses by wiring `transport.ResettableTokenSourceWrapTransport`, allowing GDC
+    DNS providers to recover automatically after server-side token invalidation or
+    key rotation.
+  mimetype: text/markdown
+  reference: '[#1269](https://github.com/gardener/external-dns-management/pull/1269)'
+  type: standard
+- audience: operator
+  author:
+    hostname: github.com
+    type: githubUser
+    username: MartinWeindel
+  category: other
+  contents: Add AWS European Sovereign Cloud `aws-eusc` partition to region defaulting
+  mimetype: text/markdown
+  reference: '[#1270](https://github.com/gardener/external-dns-management/pull/1270)'
+  type: standard
+- audience: operator
+  author:
+    hostname: github.com
+    type: githubUser
+    username: MartinWeindel
+  category: other
+  contents: Improve DNS lookups and lock contention in legacy lookup processor
+  mimetype: text/markdown
+  reference: '[#1256](https://github.com/gardener/external-dns-management/pull/1256)'
+  type: standard
