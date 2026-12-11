@@ -21,7 +21,7 @@ spec:
         {{- if .Values.metrics.enableScraping }}
         prometheus.io/name: "{{ .Release.Name }}"
         prometheus.io/scrape: "true"
-        prometheus.io/port: "{{ .Values.metrics.port }}"
+        prometheus.io/port: "{{ tpl .Values.metrics.port . }}"
         {{- end }}      
       labels:
         networking.gardener.cloud/to-runtime-apiserver: allowed
@@ -52,6 +52,8 @@ spec:
         - --replicate-dns-providers
         {{- end }}
         - --gardener-version={{ .Values.gardener.version }}
+        - --metrics-bind-address=:{{ tpl .Values.metrics.port . }}
+        - --health-bind-address=:{{ tpl .Values.healthPort . }}
         {{- if .Values.remoteDefaultDomainSecret.enabled }}
         - --remote-default-domain-secret={{ .Release.Namespace }}/remote-default-domain
         {{- end }}
@@ -84,6 +86,18 @@ spec:
         {{- end }}
         securityContext:
           allowPrivilegeEscalation: false
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: {{ tpl .Values.healthPort . }}
+            scheme: HTTP
+          initialDelaySeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /readyz
+            port: {{ tpl .Values.healthPort . }}
+            scheme: HTTP
+          initialDelaySeconds: 5
         env:
         - name: LEADER_ELECTION_NAMESPACE
           valueFrom:
