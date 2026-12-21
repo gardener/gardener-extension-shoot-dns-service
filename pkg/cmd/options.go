@@ -35,10 +35,26 @@ type DNSServiceOptions struct {
 	DefaultExternalProviderEntriesQuota     int32
 	DefaultExternalProviderEntriesQuotaMax  int32
 	GCPWorkloadIdentityOptions              admissioncmd.GCPWorkloadIdentityOptions
+	OpenStackDesignateOptions               OpenStackDesignateOptions
+	GDCOptions                              GDCOptions
 	NextGenerationControllerZoneNameservers []string
 	UseNextGenerationController             bool
 	DisableProviderTypes                    string
 	config                                  *DNSServiceConfig
+}
+
+// OpenStackDesignateOptions are options that specify allowed auth URLs for openstack designate providers.
+type OpenStackDesignateOptions struct {
+	// AllowedAuthURLs are the allowed auth URLs.
+	AllowedAuthURLs []string
+}
+
+// GDCOptions are options that specify allowed URLs for GDC providers.
+type GDCOptions struct {
+	// AllowedTokenURIs are the allowed token URIs.
+	AllowedTokenURIs []string
+	// AllowedOrgClusterURLs are the allowed org cluster URLs on GDC.
+	AllowedOrgClusterURLs []string
 }
 
 // HealthOptions holds options for health checks.
@@ -64,6 +80,34 @@ func (o *DNSServiceOptions) AddFlags(fs *pflag.FlagSet) {
 	fs.BoolVar(&o.UseNextGenerationController, "use-next-generation-controller", false, "enables deployment of the next-generation controller for all shoots (can still be disabled per shoot via extension providerConfig `useNextGenerationController: false`)")
 	fs.StringVar(&o.DisableProviderTypes, "disable-provider-types", "", "comma separated list of provider types to disable")
 	o.GCPWorkloadIdentityOptions.AddFlags(fs)
+	o.OpenStackDesignateOptions.AddFlags(fs)
+	o.GDCOptions.AddFlags(fs)
+}
+
+// AddFlags implements Flagger.AddFlags.
+func (w *OpenStackDesignateOptions) AddFlags(fs *pflag.FlagSet) {
+	fs.StringSliceVar(
+		&w.AllowedAuthURLs,
+		"openstack-designate-allowed-auth-url",
+		nil,
+		"Auth URL that is allowed to be configured in OpenStack Designate credentials. Can be set multiple times.",
+	)
+}
+
+// AddFlags implements Flagger.AddFlags.
+func (w *GDCOptions) AddFlags(fs *pflag.FlagSet) {
+	fs.StringSliceVar(
+		&w.AllowedTokenURIs,
+		"gdc-allowed-token-uri",
+		nil,
+		"Token URI that is allowed to be configured in GDC service account. Can be set multiple times.",
+	)
+	fs.StringSliceVar(
+		&w.AllowedOrgClusterURLs,
+		"gdc-allowed-org-cluster-url",
+		nil,
+		"Org cluster URL on GDC that is allowed to be configured in GDC service account. Can be set multiple times.",
+	)
 }
 
 // AddFlags implements Flagger.AddFlags.
@@ -114,6 +158,8 @@ func (o *DNSServiceOptions) Complete() error {
 		DefaultExternalProviderEntriesQuota:     o.DefaultExternalProviderEntriesQuota,
 		DefaultExternalProviderEntriesQuotaMax:  o.DefaultExternalProviderEntriesQuotaMax,
 		InternalGCPWorkloadIdentityConfig:       *gcpGCPWorkloadIdentityConfig,
+		OpenStackDesignateOptions:               o.OpenStackDesignateOptions,
+		GDCOptions:                              o.GDCOptions,
 		NextGenerationControllerZoneNameservers: zoneNameservers,
 		UseNextGenerationController:             o.UseNextGenerationController,
 		DisableProviderTypes:                    slices.DeleteFunc(strings.Split(o.DisableProviderTypes, ","), func(s string) bool { return s == "" }),
@@ -147,6 +193,8 @@ type DNSServiceConfig struct {
 	DefaultExternalProviderEntriesQuota     int32
 	DefaultExternalProviderEntriesQuotaMax  int32
 	InternalGCPWorkloadIdentityConfig       dnsman2apisconfig.InternalGCPWorkloadIdentityConfig
+	OpenStackDesignateOptions               OpenStackDesignateOptions
+	GDCOptions                              GDCOptions
 	NextGenerationControllerZoneNameservers map[string]string
 	UseNextGenerationController             bool
 	DisableProviderTypes                    []string
@@ -162,6 +210,15 @@ func (c *DNSServiceConfig) Apply(cfg *config.DNSServiceConfig) {
 	cfg.DefaultExternalProviderEntriesQuota = c.DefaultExternalProviderEntriesQuota
 	cfg.DefaultExternalProviderEntriesQuotaMax = c.DefaultExternalProviderEntriesQuotaMax
 	cfg.InternalGCPWorkloadIdentityConfig = c.InternalGCPWorkloadIdentityConfig
+	cfg.ProviderConfig = config.ProviderConfig{
+		OpenStackDesignateOptions: config.OpenStackDesignateOptions{
+			AllowedAuthURLs: c.OpenStackDesignateOptions.AllowedAuthURLs,
+		},
+		GDCOptions: config.GDCOptions{
+			AllowedOrgClusterURLs: c.GDCOptions.AllowedOrgClusterURLs,
+			AllowedTokenURIs:      c.GDCOptions.AllowedTokenURIs,
+		},
+	}
 	cfg.NextGenerationControllerZoneNameservers = c.NextGenerationControllerZoneNameservers
 	cfg.UseNextGenerationController = c.UseNextGenerationController
 	cfg.DisableProviderTypes = c.DisableProviderTypes

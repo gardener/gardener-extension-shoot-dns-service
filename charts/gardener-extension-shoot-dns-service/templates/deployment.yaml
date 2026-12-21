@@ -73,6 +73,15 @@ spec:
         - --wi-gcp-allowed-service-account-impersonation-url-regexp={{ . }}
         {{- end }}
         {{- end }}
+        {{- range .Values.providerConfig.openstackDesignate.allowedAuthURLs }}
+        - --openstack-designate-allowed-auth-url={{ . }}
+        {{- end }}
+        {{- range .Values.providerConfig.gdc.allowedTokenURIs }}
+        - --gdc-allowed-token-uri={{ . }}
+        {{- end }}
+        {{- range .Values.providerConfig.gdc.allowedOrgClusterURLs }}
+        - --gdc-allowed-org-cluster-url={{ . }}
+        {{- end }}
         {{- if .Values.useNextGenerationController }}
         - --use-next-generation-controller
         {{- end }}

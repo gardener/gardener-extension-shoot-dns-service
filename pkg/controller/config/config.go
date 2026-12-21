@@ -22,7 +22,28 @@ type DNSServiceConfig struct {
 	DefaultExternalProviderEntriesQuota     int32
 	DefaultExternalProviderEntriesQuotaMax  int32
 	InternalGCPWorkloadIdentityConfig       config.InternalGCPWorkloadIdentityConfig
+	ProviderConfig                          ProviderConfig
 	NextGenerationControllerZoneNameservers map[string]string
 	UseNextGenerationController             bool
 	DisableProviderTypes                    []string
+}
+
+// ProviderConfig holds provider-specific options passed to the seed chart.
+type ProviderConfig struct {
+	OpenStackDesignateOptions OpenStackDesignateOptions
+	GDCOptions                GDCOptions
+}
+
+// OpenStackDesignateOptions are options that specify allowed auth URLs for openstack designate providers.
+type OpenStackDesignateOptions struct {
+	// AllowedAuthURLs are the allowed auth URLs.
+	AllowedAuthURLs []string
+}
+
+// GDCOptions are options that specify allowed URLs for GDC providers.
+type GDCOptions struct {
+	// AllowedTokenURIs are the allowed token URIs.
+	AllowedTokenURIs []string
+	// AllowedOrgClusterURLs are the allowed org cluster URLs on GDC.
+	AllowedOrgClusterURLs []string
 }

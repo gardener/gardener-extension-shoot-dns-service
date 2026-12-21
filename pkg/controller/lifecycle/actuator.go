@@ -613,6 +613,29 @@ func (a *actuator) createOrUpdateSeedResources(exCtx extensionContext, mode cont
 		if len(a.config.DisableProviderTypes) > 0 {
 			chartValues["disableProviderTypes"] = a.config.DisableProviderTypes
 		}
+
+		openstackAllowedAuthURLs := a.config.ProviderConfig.OpenStackDesignateOptions.AllowedAuthURLs
+		gdcAllowedTokenURIs := a.config.ProviderConfig.GDCOptions.AllowedTokenURIs
+		gdcAllowedOrgClusterURLs := a.config.ProviderConfig.GDCOptions.AllowedOrgClusterURLs
+		if len(openstackAllowedAuthURLs) > 0 || len(gdcAllowedTokenURIs) > 0 || len(gdcAllowedOrgClusterURLs) > 0 {
+			providerConfig := map[string]any{}
+			chartValues["providerConfig"] = providerConfig
+			if len(openstackAllowedAuthURLs) > 0 {
+				providerConfig["openstackDesignate"] = map[string]any{
+					"allowedAuthURLs": openstackAllowedAuthURLs,
+				}
+			}
+			if len(gdcAllowedTokenURIs) > 0 || len(gdcAllowedOrgClusterURLs) > 0 {
+				gdcConfig := map[string]any{}
+				providerConfig["gdc"] = gdcConfig
+				if len(gdcAllowedTokenURIs) > 0 {
+					gdcConfig["allowedTokenURIs"] = gdcAllowedTokenURIs
+				}
+				if len(gdcAllowedOrgClusterURLs) > 0 {
+					gdcConfig["allowedOrgClusterURLs"] = gdcAllowedOrgClusterURLs
+				}
+			}
+		}
 	}
 
 	if err := gutil.NewShootAccessSecret(service.ShootAccessSecretName, namespace).Reconcile(exCtx.ctx, a.client); err != nil {
