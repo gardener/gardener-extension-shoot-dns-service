@@ -74,6 +74,7 @@ var _ = BeforeEach(func() {
 })
 
 func waitForShootToBeReconciled(ctx context.Context, gardenClient client.Client, shoot *gardencorev1beta1.Shoot) {
+	GinkgoHelper()
 	Eventually(ctx, func(g Gomega) gardencorev1beta1.LastOperationState {
 		g.Expect(gardenClient.Get(ctx, client.ObjectKeyFromObject(shoot), shoot)).To(Succeed())
 		if shoot.Status.LastOperation == nil || shoot.Status.ObservedGeneration != shoot.Generation {
@@ -84,6 +85,7 @@ func waitForShootToBeReconciled(ctx context.Context, gardenClient client.Client,
 }
 
 func waitForShootReconciliationToBeProcessing(ctx context.Context, gardenClient client.Client, shoot *gardencorev1beta1.Shoot, minProgress int32) {
+	GinkgoHelper()
 	Eventually(ctx, func(g Gomega) {
 		g.Expect(gardenClient.Get(ctx, client.ObjectKeyFromObject(shoot), shoot)).To(Succeed())
 		g.Expect(shoot.Status.LastOperation == nil || shoot.Status.ObservedGeneration != shoot.Generation).To(BeFalse(), "shoot reconciliation has not started yet")
@@ -94,6 +96,7 @@ func waitForShootReconciliationToBeProcessing(ctx context.Context, gardenClient 
 }
 
 func waitForOperatorExtensionToBeReconciled(ctx context.Context, extension *operatorv1alpha1.Extension) {
+	GinkgoHelper()
 	Eventually(ctx, func(g Gomega) []gardencorev1beta1.Condition {
 		g.Expect(runtimeClient.Get(ctx, client.ObjectKeyFromObject(extension), extension)).To(Succeed())
 		if extension.Status.ObservedGeneration != extension.Generation {
@@ -119,6 +122,7 @@ func waitForOperatorExtensionToBeReconciled(ctx context.Context, extension *oper
 }
 
 func waitForClientProviderReady(ctx context.Context, shootClient client.Client, provider *dnsv1alpha1.DNSProvider, expectedDomain string) {
+	GinkgoHelper()
 	Eventually(ctx, func(g Gomega) {
 		g.Expect(shootClient.Get(ctx, client.ObjectKeyFromObject(provider), provider)).To(Succeed())
 		g.Expect(provider.Status.State).To(Equal("Ready"))
@@ -129,6 +133,8 @@ func waitForClientProviderReady(ctx context.Context, shootClient client.Client, 
 }
 
 func waitForClientProviderInvalid(ctx context.Context, shootClient client.Client, provider *dnsv1alpha1.DNSProvider, expectedMessage string) {
+	GinkgoHelper()
+
 	Eventually(ctx, func(g Gomega) {
 		g.Expect(shootClient.Get(ctx, client.ObjectKeyFromObject(provider), provider)).To(Succeed())
 		g.Expect(provider.Status.State).To(Equal("Invalid"))
@@ -137,6 +143,7 @@ func waitForClientProviderInvalid(ctx context.Context, shootClient client.Client
 }
 
 func waitForClientProviderNoStatus(ctx context.Context, shootClient client.Client, provider *dnsv1alpha1.DNSProvider) {
+	GinkgoHelper()
 	Consistently(ctx, func(g Gomega) {
 		g.Expect(shootClient.Get(ctx, client.ObjectKeyFromObject(provider), provider)).To(Succeed())
 		g.Expect(provider.Status.State).To(Equal(""))
@@ -144,6 +151,7 @@ func waitForClientProviderNoStatus(ctx context.Context, shootClient client.Clien
 }
 
 func waitForExternalProviderReady(ctx context.Context, c client.Client, shootName string, key client.ObjectKey, expectedQuota int32) {
+	GinkgoHelper()
 	Eventually(ctx, func(g Gomega) {
 		provider := &dnsv1alpha1.DNSProvider{}
 		g.Expect(c.Get(ctx, key, provider)).To(Succeed())
@@ -156,6 +164,7 @@ func waitForExternalProviderReady(ctx context.Context, c client.Client, shootNam
 }
 
 func waitForExtensionError(ctx context.Context, namespace string) {
+	GinkgoHelper()
 	Eventually(ctx, func(g Gomega) {
 		ext := &extensionsv1alpha1.Extension{
 			ObjectMeta: metav1.ObjectMeta{
@@ -172,6 +181,7 @@ func waitForExtensionError(ctx context.Context, namespace string) {
 }
 
 func checkOverwriteEntriesQuota(ctx context.Context, shoot *gardencorev1beta1.Shoot, gardenClient client.Client, providerKey client.ObjectKey, quota int32, allowed bool) {
+	GinkgoHelper()
 	Expect(kubernetesutils.SetAnnotationAndUpdate(ctx, gardenClient, shoot, "service.dns.extensions.gardener.cloud/default-external-provider-entries-quota", fmt.Sprintf("%d", quota))).To(Succeed())
 	Expect(kubernetesutils.SetAnnotationAndUpdate(ctx, gardenClient, shoot, "gardener.cloud/operation", "reconcile")).To(Succeed())
 
@@ -183,6 +193,7 @@ func checkOverwriteEntriesQuota(ctx context.Context, shoot *gardencorev1beta1.Sh
 }
 
 func deleteShoot(ctx context.Context, gardenClient client.Client, shoot *gardencorev1beta1.Shoot) {
+	GinkgoHelper()
 	patch := client.MergeFrom(shoot.DeepCopy())
 	if shoot.Annotations == nil {
 		shoot.Annotations = make(map[string]string)
@@ -193,6 +204,7 @@ func deleteShoot(ctx context.Context, gardenClient client.Client, shoot *gardenc
 }
 
 func waitForShootToBeDeleted(ctx context.Context, gardenClient client.Client, shoot *gardencorev1beta1.Shoot) {
+	GinkgoHelper()
 	Eventually(ctx, func(g Gomega) bool {
 		err := gardenClient.Get(ctx, client.ObjectKeyFromObject(shoot), shoot)
 		if err != nil {
@@ -203,6 +215,7 @@ func waitForShootToBeDeleted(ctx context.Context, gardenClient client.Client, sh
 }
 
 func waitForShootDNSEntryReady(ctx context.Context, shootClient client.Client, dnsEntry *dnsv1alpha1.DNSEntry) {
+	GinkgoHelper()
 	Eventually(ctx, func(g Gomega) string {
 		g.Expect(shootClient.Get(ctx, client.ObjectKeyFromObject(dnsEntry), dnsEntry)).To(Succeed())
 		g.Expect(dnsEntry.Status.ObservedGeneration).To(Equal(dnsEntry.Generation))
