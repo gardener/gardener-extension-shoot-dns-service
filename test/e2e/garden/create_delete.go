@@ -194,6 +194,11 @@ var _ = Describe("Shoot-DNS-Service Tests", func() {
 				provider3, err := createOpenstackDesignateProvider(ctx, shootClient.Client())
 				Expect(err).NotTo(HaveOccurred())
 				waitForClientProviderInvalid(ctx, shootClient.Client(), provider3, `validation failed for property OS_AUTH_URL with value "https://identity.other-example.com/v3/": URL "https://identity.other-example.com/v3/" is not in the configured allow list`)
+
+				By("Check shoot Google CloudDNS DNSProvider with not allowed token URL is not becoming ready")
+				provider4, err := createGoogleCloudDNSProvider(ctx, shootClient.Client())
+				Expect(err).NotTo(HaveOccurred())
+				waitForClientProviderInvalid(ctx, shootClient.Client(), provider4, `'serviceaccount.json' field 'token_uri' is not an allowed value, must be one of ["https://oauth2.example.com/token"]`)
 			}
 
 			By("Create shoot DNS entry")
@@ -314,6 +319,35 @@ func createOpenstackDesignateProvider(ctx context.Context, c client.Client) (*dn
 		Annotations: map[string]string{"dns.gardener.cloud/class": "garden"},
 		Spec: dnsv1alpha1.DNSProviderSpec{
 			Type: "openstack-designate",
+			SecretRef: &corev1.SecretReference{
+				Name: secret.Name,
+			},
+		},
+	}
+	if err := createClientProvider(ctx, c, provider); err != nil {
+		return nil, err
+	}
+	return provider, nil
+}
+
+func createGoogleCloudDNSProvider(ctx context.Context, c client.Client) (*dnsv1alpha1.DNSProvider, error) {
+	secret := &corev1.Secret{
+		Namespace: "default",
+		Name:      "google-clouddns-secret",
+		Data: map[string][]byte{
+			// token_uri is a default Google endpoint, but not in the configured allow list
+			"serviceaccount.json": []byte(`{"type": "service_account", "project_id": "my-project-123", "token_uri": "https://oauth2.googleapis.com/token"}`),
+		},
+	}
+	if err := createClientSecret(ctx, c, secret); err != nil {
+		return nil, err
+	}
+	provider := &dnsv1alpha1.DNSProvider{
+		Namespace:   "default",
+		Name:        "google-clouddns",
+		Annotations: map[string]string{"dns.gardener.cloud/class": "garden"},
+		Spec: dnsv1alpha1.DNSProviderSpec{
+			Type: "google-clouddns",
 			SecretRef: &corev1.SecretReference{
 				Name: secret.Name,
 			},

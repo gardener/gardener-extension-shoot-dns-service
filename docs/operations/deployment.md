@@ -121,7 +121,9 @@ spec:
             - https://org-cluster.example.com
 ```
 
-Entries are matched on the origin (`scheme://host[:port]`) only; a path is ignored.
+Entries must be origin URLs (`scheme://host[:port]`, optionally with a path).
+For OpenStack Designate and GDC, only the origin is compared and a path is ignored.
+For GCP, the `token_uri` must match an entry exactly.
 An empty or missing list allows any URL, except for GCP: there it defaults to `https://oauth2.googleapis.com/token` and `https://accounts.google.com/o/oauth2/token`.
 An entry that is not a valid origin URL (or not `https` for the GDC lists) makes the next-generation dns-controller-manager fail on start-up.
 
