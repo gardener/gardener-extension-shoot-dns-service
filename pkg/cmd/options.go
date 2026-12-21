@@ -6,6 +6,7 @@ package cmd
 
 import (
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -137,6 +138,17 @@ func (o *DNSServiceOptions) Complete() error {
 		return err
 	}
 
+	// fail fast here, as the next-generation dns-controller-manager would refuse to start for every shoot otherwise
+	if err := validateOriginURLs("openstack-designate-allowed-auth-url", o.OpenStackDesignateOptions.AllowedAuthURLs); err != nil {
+		return err
+	}
+	if err := validateOriginURLs("gdc-allowed-token-uri", o.GDCOptions.AllowedTokenURIs, "https"); err != nil {
+		return err
+	}
+	if err := validateOriginURLs("gdc-allowed-org-cluster-url", o.GDCOptions.AllowedOrgClusterURLs, "https"); err != nil {
+		return err
+	}
+
 	zoneNameservers := make(map[string]string)
 	for _, mapping := range o.NextGenerationControllerZoneNameservers {
 		parts := strings.Split(mapping, "=")
@@ -163,6 +175,20 @@ func (o *DNSServiceOptions) Complete() error {
 		NextGenerationControllerZoneNameservers: zoneNameservers,
 		UseNextGenerationController:             o.UseNextGenerationController,
 		DisableProviderTypes:                    slices.DeleteFunc(strings.Split(o.DisableProviderTypes, ","), func(s string) bool { return s == "" }),
+	}
+	return nil
+}
+
+// validateOriginURLs mirrors the check of the next-generation dns-controller-manager (external-dns-management cmd/nextgen/app).
+func validateOriginURLs(name string, urls []string, schemes ...string) error {
+	for _, u := range urls {
+		parsed, err := url.Parse(u)
+		if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+			return fmt.Errorf("invalid %s %q: must be a full origin URL (scheme://host[:port])", name, u)
+		}
+		if len(schemes) > 0 && !slices.Contains(schemes, parsed.Scheme) {
+			return fmt.Errorf("invalid %s %q: scheme must be one of %v", name, u, schemes)
+		}
 	}
 	return nil
 }
