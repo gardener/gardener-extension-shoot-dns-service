@@ -614,12 +614,18 @@ func (a *actuator) createOrUpdateSeedResources(exCtx extensionContext, mode cont
 			chartValues["disableProviderTypes"] = a.config.DisableProviderTypes
 		}
 
+		gcpAllowedTokenURLs := a.config.ProviderConfig.GCPOptions.AllowedTokenURLs
 		openstackAllowedAuthURLs := a.config.ProviderConfig.OpenStackDesignateOptions.AllowedAuthURLs
 		gdcAllowedTokenURIs := a.config.ProviderConfig.GDCOptions.AllowedTokenURIs
 		gdcAllowedOrgClusterURLs := a.config.ProviderConfig.GDCOptions.AllowedOrgClusterURLs
-		if len(openstackAllowedAuthURLs) > 0 || len(gdcAllowedTokenURIs) > 0 || len(gdcAllowedOrgClusterURLs) > 0 {
+		if len(gcpAllowedTokenURLs) > 0 || len(openstackAllowedAuthURLs) > 0 || len(gdcAllowedTokenURIs) > 0 || len(gdcAllowedOrgClusterURLs) > 0 {
 			providerConfig := map[string]any{}
 			chartValues["providerConfig"] = providerConfig
+			if len(gcpAllowedTokenURLs) > 0 {
+				providerConfig["gcp"] = map[string]any{
+					"allowedTokenURLs": gcpAllowedTokenURLs,
+				}
+			}
 			if len(openstackAllowedAuthURLs) > 0 {
 				providerConfig["openstackDesignate"] = map[string]any{
 					"allowedAuthURLs": openstackAllowedAuthURLs,

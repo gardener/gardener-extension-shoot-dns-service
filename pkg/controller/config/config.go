@@ -30,8 +30,15 @@ type DNSServiceConfig struct {
 
 // ProviderConfig holds provider-specific options passed to the seed chart.
 type ProviderConfig struct {
+	GCPOptions                GCPOptions
 	OpenStackDesignateOptions OpenStackDesignateOptions
 	GDCOptions                GDCOptions
+}
+
+// GCPOptions are options that specify allowed token URLs for GCP service account credentials.
+type GCPOptions struct {
+	// AllowedTokenURLs are the allowed token URLs for the `token_uri` field of the service account JSON.
+	AllowedTokenURLs []string
 }
 
 // OpenStackDesignateOptions are options that specify allowed auth URLs for openstack designate providers.

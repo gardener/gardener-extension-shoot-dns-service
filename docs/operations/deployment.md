@@ -108,6 +108,9 @@ spec:
     extension:
       values:
         providerConfig:
+          gcp:
+            allowedTokenURLs:          # restricts `token_uri` of `google-clouddns` service account credentials
+            - https://oauth2.googleapis.com/token
           openstackDesignate:
             allowedAuthURLs:           # restricts `OS_AUTH_URL` of `openstack-designate` providers
             - https://identity-3.example.com
@@ -119,7 +122,7 @@ spec:
 ```
 
 Entries are matched on the origin (`scheme://host[:port]`) only; a path is ignored.
-An empty or missing list allows any URL.
+An empty or missing list allows any URL, except for GCP: there it defaults to `https://oauth2.googleapis.com/token` and `https://accounts.google.com/o/oauth2/token`.
 An entry that is not a valid origin URL (or not `https` for the GDC lists) makes the next-generation dns-controller-manager fail on start-up.
 
 > [!IMPORTANT]

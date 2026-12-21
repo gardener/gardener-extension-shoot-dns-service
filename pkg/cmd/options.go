@@ -36,12 +36,19 @@ type DNSServiceOptions struct {
 	DefaultExternalProviderEntriesQuota     int32
 	DefaultExternalProviderEntriesQuotaMax  int32
 	GCPWorkloadIdentityOptions              admissioncmd.GCPWorkloadIdentityOptions
+	GCPOptions                              GCPOptions
 	OpenStackDesignateOptions               OpenStackDesignateOptions
 	GDCOptions                              GDCOptions
 	NextGenerationControllerZoneNameservers []string
 	UseNextGenerationController             bool
 	DisableProviderTypes                    string
 	config                                  *DNSServiceConfig
+}
+
+// GCPOptions are options that specify allowed token URLs for GCP service account credentials.
+type GCPOptions struct {
+	// AllowedTokenURLs are the allowed token URLs for the `token_uri` field of the service account JSON.
+	AllowedTokenURLs []string
 }
 
 // OpenStackDesignateOptions are options that specify allowed auth URLs for openstack designate providers.
@@ -81,8 +88,19 @@ func (o *DNSServiceOptions) AddFlags(fs *pflag.FlagSet) {
 	fs.BoolVar(&o.UseNextGenerationController, "use-next-generation-controller", false, "enables deployment of the next-generation controller for all shoots (can still be disabled per shoot via extension providerConfig `useNextGenerationController: false`)")
 	fs.StringVar(&o.DisableProviderTypes, "disable-provider-types", "", "comma separated list of provider types to disable")
 	o.GCPWorkloadIdentityOptions.AddFlags(fs)
+	o.GCPOptions.AddFlags(fs)
 	o.OpenStackDesignateOptions.AddFlags(fs)
 	o.GDCOptions.AddFlags(fs)
+}
+
+// AddFlags implements Flagger.AddFlags.
+func (w *GCPOptions) AddFlags(fs *pflag.FlagSet) {
+	fs.StringSliceVar(
+		&w.AllowedTokenURLs,
+		"gcp-allowed-token-url",
+		nil,
+		"Token URL that is allowed to be configured as `token_uri` in GCP service account credentials. Can be set multiple times.",
+	)
 }
 
 // AddFlags implements Flagger.AddFlags.
@@ -139,6 +157,9 @@ func (o *DNSServiceOptions) Complete() error {
 	}
 
 	// fail fast here, as the next-generation dns-controller-manager would refuse to start for every shoot otherwise
+	if err := validateOriginURLs("gcp-allowed-token-url", o.GCPOptions.AllowedTokenURLs); err != nil {
+		return err
+	}
 	if err := validateOriginURLs("openstack-designate-allowed-auth-url", o.OpenStackDesignateOptions.AllowedAuthURLs); err != nil {
 		return err
 	}
@@ -170,6 +191,7 @@ func (o *DNSServiceOptions) Complete() error {
 		DefaultExternalProviderEntriesQuota:     o.DefaultExternalProviderEntriesQuota,
 		DefaultExternalProviderEntriesQuotaMax:  o.DefaultExternalProviderEntriesQuotaMax,
 		InternalGCPWorkloadIdentityConfig:       *gcpGCPWorkloadIdentityConfig,
+		GCPOptions:                              o.GCPOptions,
 		OpenStackDesignateOptions:               o.OpenStackDesignateOptions,
 		GDCOptions:                              o.GDCOptions,
 		NextGenerationControllerZoneNameservers: zoneNameservers,
@@ -219,6 +241,7 @@ type DNSServiceConfig struct {
 	DefaultExternalProviderEntriesQuota     int32
 	DefaultExternalProviderEntriesQuotaMax  int32
 	InternalGCPWorkloadIdentityConfig       dnsman2apisconfig.InternalGCPWorkloadIdentityConfig
+	GCPOptions                              GCPOptions
 	OpenStackDesignateOptions               OpenStackDesignateOptions
 	GDCOptions                              GDCOptions
 	NextGenerationControllerZoneNameservers map[string]string
@@ -237,6 +260,9 @@ func (c *DNSServiceConfig) Apply(cfg *config.DNSServiceConfig) {
 	cfg.DefaultExternalProviderEntriesQuotaMax = c.DefaultExternalProviderEntriesQuotaMax
 	cfg.InternalGCPWorkloadIdentityConfig = c.InternalGCPWorkloadIdentityConfig
 	cfg.ProviderConfig = config.ProviderConfig{
+		GCPOptions: config.GCPOptions{
+			AllowedTokenURLs: c.GCPOptions.AllowedTokenURLs,
+		},
 		OpenStackDesignateOptions: config.OpenStackDesignateOptions{
 			AllowedAuthURLs: c.OpenStackDesignateOptions.AllowedAuthURLs,
 		},

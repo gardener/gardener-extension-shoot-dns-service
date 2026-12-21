@@ -36,8 +36,11 @@ controllers:
     - {{ . }}
     {{- end }}
     {{- end }}
-    {{- if (or .Values.workloadIdentity.gcp.allowedTokenURLs .Values.workloadIdentity.gcp.allowedServiceAccountImpersonationURLRegExps) }}
+    {{- $gcpSATokenURLs := and .Values.providerConfig .Values.providerConfig.gcp .Values.providerConfig.gcp.allowedTokenURLs }}
+    {{- $gcpWI := or .Values.workloadIdentity.gcp.allowedTokenURLs .Values.workloadIdentity.gcp.allowedServiceAccountImpersonationURLRegExps }}
+    {{- if (or $gcpWI $gcpSATokenURLs) }}
     gcpConfig:
+      {{- if $gcpWI }}
       workloadIdentityConfig:
         {{- if .Values.workloadIdentity.gcp.allowedTokenURLs }}
         allowedTokenURLs:
@@ -51,6 +54,14 @@ controllers:
         - {{ . }}
         {{- end }}
         {{- end }}
+      {{- end }}
+      {{- if $gcpSATokenURLs }}
+      serviceAccountConfig:
+        allowedTokenURLs:
+        {{- range .Values.providerConfig.gcp.allowedTokenURLs }}
+        - {{ . }}
+        {{- end }}
+      {{- end }}
     {{- end }}
     {{- if (and .Values.providerConfig .Values.providerConfig.openstackDesignate .Values.providerConfig.openstackDesignate.allowedAuthURLs) }}
     openStackConfig:

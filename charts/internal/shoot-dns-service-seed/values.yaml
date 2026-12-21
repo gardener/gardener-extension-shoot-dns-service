@@ -47,6 +47,9 @@ workloadIdentity:
     # - ^https://iamcredentials\.googleapis\.com/v1/projects/-/serviceAccounts/.+:generateAccessToken$
 
 providerConfig:
+  gcp:
+    allowedTokenURLs: [] # allowed `token_uri` of service account credentials (default if empty: https://oauth2.googleapis.com/token, https://accounts.google.com/o/oauth2/token)
+    # - https://oauth2.googleapis.com/token
   openstackDesignate:
     allowedAuthURLs: []
     # - https://identity-3.example.com/v3
