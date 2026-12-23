@@ -36,17 +36,51 @@ controllers:
     - {{ . }}
     {{- end }}
     {{- end }}
-    {{- if (or .Values.workloadIdentity.gcp.allowedTokenURLs .Values.workloadIdentity.gcp.allowedServiceAccountImpersonationURLRegExps) }}
-    gcpWorkloadIdentityConfig:
-      {{- if .Values.workloadIdentity.gcp.allowedTokenURLs }}
-      allowedTokenURLs:
-      {{- range .Values.workloadIdentity.gcp.allowedTokenURLs }}
+    {{- $gcpSATokenURLs := and .Values.providerConfig .Values.providerConfig.gcp .Values.providerConfig.gcp.allowedTokenURLs }}
+    {{- $gcpWI := or .Values.workloadIdentity.gcp.allowedTokenURLs .Values.workloadIdentity.gcp.allowedServiceAccountImpersonationURLRegExps }}
+    {{- if (or $gcpWI $gcpSATokenURLs) }}
+    gcpConfig:
+      {{- if $gcpWI }}
+      workloadIdentityConfig:
+        {{- if .Values.workloadIdentity.gcp.allowedTokenURLs }}
+        allowedTokenURLs:
+        {{- range .Values.workloadIdentity.gcp.allowedTokenURLs }}
+        - {{ . }}
+        {{- end }}
+        {{- end }}
+        {{- if .Values.workloadIdentity.gcp.allowedServiceAccountImpersonationURLRegExps }}
+        allowedServiceAccountImpersonationURLRegExps:
+        {{- range .Values.workloadIdentity.gcp.allowedServiceAccountImpersonationURLRegExps }}
+        - {{ . }}
+        {{- end }}
+        {{- end }}
+      {{- end }}
+      {{- if $gcpSATokenURLs }}
+      serviceAccountConfig:
+        allowedTokenURLs:
+        {{- range .Values.providerConfig.gcp.allowedTokenURLs }}
+        - {{ . }}
+        {{- end }}
+      {{- end }}
+    {{- end }}
+    {{- if (and .Values.providerConfig .Values.providerConfig.openstackDesignate .Values.providerConfig.openstackDesignate.allowedAuthURLs) }}
+    openStackConfig:
+      allowedAuthURLs:
+      {{- range .Values.providerConfig.openstackDesignate.allowedAuthURLs }}
+      - {{ . }}
+      {{- end }}
+    {{- end }}
+    {{- if (and .Values.providerConfig .Values.providerConfig.gdc (or .Values.providerConfig.gdc.allowedTokenURIs .Values.providerConfig.gdc.allowedOrgClusterURLs)) }}
+    gdcConfig:
+      {{- if .Values.providerConfig.gdc.allowedTokenURIs }}
+      allowedTokenURIs:
+      {{- range .Values.providerConfig.gdc.allowedTokenURIs }}
       - {{ . }}
       {{- end }}
       {{- end }}
-      {{- if .Values.workloadIdentity.gcp.allowedServiceAccountImpersonationURLRegExps }}
-      allowedServiceAccountImpersonationURLRegExps:
-      {{- range .Values.workloadIdentity.gcp.allowedServiceAccountImpersonationURLRegExps }}
+      {{- if .Values.providerConfig.gdc.allowedOrgClusterURLs }}
+      allowedOrgClusterURLs:
+      {{- range .Values.providerConfig.gdc.allowedOrgClusterURLs }}
       - {{ . }}
       {{- end }}
       {{- end }}

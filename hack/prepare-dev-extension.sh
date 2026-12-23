@@ -71,4 +71,16 @@ spec:
         nextGenerationController:
           zoneToNameserver:
             "shoot-dns-e2e-test.kind.": ${SERVICE_IP_ADDRESS}
+        providerConfig:
+          gcp:
+            allowedTokenURLs:
+            - https://oauth2.example.com/token
+          gdc:
+            allowedOrgClusterURLs:
+            - https://org-cluster.example.com
+            allowedTokenURIs:
+            - https://sts.example.com/token
+          openstackDesignate:
+            allowedAuthURLs:
+            - https://identity.example.com/v3
 EOF

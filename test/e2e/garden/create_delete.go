@@ -140,17 +140,13 @@ var _ = Describe("Shoot-DNS-Service Tests", func() {
 
 			By("Check DNS provider replication")
 			secret := &corev1.Secret{
-				ObjectMeta: metav1.ObjectMeta{
-					Namespace: "knot-dns",
-					Name:      "knot-dns-secret",
-				},
+				Namespace: "knot-dns",
+				Name:      "knot-dns-secret",
 			}
 			Expect(runtimeClient.Get(ctx, client.ObjectKeyFromObject(secret), secret)).To(Succeed())
 			providerSecret := &corev1.Secret{
-				ObjectMeta: metav1.ObjectMeta{
-					Namespace: "default",
-					Name:      "knot-dns-secret",
-				},
+				Namespace: "default",
+				Name:      "knot-dns-secret",
 			}
 			_, err = controllerutil.CreateOrUpdate(ctx, shootClient.Client(), providerSecret, func() error {
 				providerSecret.Data = secret.Data
@@ -164,10 +160,8 @@ var _ = Describe("Shoot-DNS-Service Tests", func() {
 			}).To(Succeed())
 
 			provider := &dnsv1alpha1.DNSProvider{
-				ObjectMeta: metav1.ObjectMeta{
-					Namespace: "default",
-					Name:      "knot-dns",
-				},
+				Namespace: "default",
+				Name:      "knot-dns",
 			}
 			_, err = controllerutil.CreateOrUpdate(ctx, shootClient.Client(), provider, func() error {
 				if provider.Annotations == nil {
@@ -186,38 +180,7 @@ var _ = Describe("Shoot-DNS-Service Tests", func() {
 			waitForClientProviderReady(ctx, shootClient.Client(), provider, "shoot-dns-e2e-test.kind")
 
 			By("Check shoot DNSProvider with disabled provider type is not becoming ready")
-			provider2Secret := &corev1.Secret{
-				ObjectMeta: metav1.ObjectMeta{
-					Namespace: "default",
-					Name:      "powerdns-secret",
-				},
-			}
-			_, err = controllerutil.CreateOrUpdate(ctx, shootClient.Client(), provider2Secret, func() error {
-				provider2Secret.Data = map[string][]byte{
-					"apiKey": []byte("aaaaaaaaabbbbbbbbccccc"),
-					"server": []byte("https://my-powerdns-server.com"),
-				}
-				provider2Secret.Type = "powerdns"
-				return nil
-			})
-			Expect(err).NotTo(HaveOccurred())
-			provider2 := &dnsv1alpha1.DNSProvider{
-				ObjectMeta: metav1.ObjectMeta{
-					Namespace: "default",
-					Name:      "powerdns",
-				},
-			}
-			_, err = controllerutil.CreateOrUpdate(ctx, shootClient.Client(), provider2, func() error {
-				if provider2.Annotations == nil {
-					provider2.Annotations = map[string]string{}
-				}
-				provider2.Annotations["dns.gardener.cloud/class"] = "garden"
-				provider2.Spec.Type = "powerdns"
-				provider2.Spec.SecretRef = &corev1.SecretReference{
-					Name: "powerdns-secret",
-				}
-				return nil
-			})
+			provider2, err := createPowerDNSProvider(ctx, shootClient.Client())
 			Expect(err).NotTo(HaveOccurred())
 
 			if subdomain == "nextgen" {
@@ -226,12 +189,22 @@ var _ = Describe("Shoot-DNS-Service Tests", func() {
 				waitForClientProviderNoStatus(ctx, shootClient.Client(), provider2)
 			}
 
+			if subdomain == "nextgen" {
+				By("Check shoot Openstack DNSProvider with not allowed auth URLs is not becoming ready")
+				provider3, err := createOpenstackDesignateProvider(ctx, shootClient.Client())
+				Expect(err).NotTo(HaveOccurred())
+				waitForClientProviderInvalid(ctx, shootClient.Client(), provider3, `validation failed for property OS_AUTH_URL with value "https://identity.other-example.com/v3/": URL "https://identity.other-example.com/v3/" is not in the configured allow list`)
+
+				By("Check shoot Google CloudDNS DNSProvider with not allowed token URL is not becoming ready")
+				provider4, err := createGoogleCloudDNSProvider(ctx, shootClient.Client())
+				Expect(err).NotTo(HaveOccurred())
+				waitForClientProviderInvalid(ctx, shootClient.Client(), provider4, `'serviceaccount.json' field 'token_uri' is not an allowed value, must be one of ["https://oauth2.example.com/token"]`)
+			}
+
 			By("Create shoot DNS entry")
 			dnsEntry := &dnsv1alpha1.DNSEntry{
-				ObjectMeta: metav1.ObjectMeta{
-					Namespace: "default",
-					Name:      "shoot-dns-entry",
-				},
+				Namespace: "default",
+				Name:      "shoot-dns-entry",
 			}
 			_, err = controllerutil.CreateOrUpdate(ctx, shootClient.Client(), dnsEntry, func() error {
 				if dnsEntry.Annotations == nil {
@@ -263,3 +236,125 @@ var _ = Describe("Shoot-DNS-Service Tests", func() {
 		createDelete("local-wl-ng", rawExtensionNextGen, "nextgen")
 	})
 })
+
+func createClientSecret(ctx context.Context, c client.Client, input *corev1.Secret) error {
+	secret := &corev1.Secret{
+		Name:      input.Name,
+		Namespace: input.Namespace,
+	}
+	_, err := controllerutil.CreateOrUpdate(ctx, c, secret, func() error {
+		secret.Data = input.Data
+		return nil
+	})
+	return err
+}
+
+func createClientProvider(ctx context.Context, c client.Client, input *dnsv1alpha1.DNSProvider) error {
+	provider := &dnsv1alpha1.DNSProvider{
+		Name:      input.Name,
+		Namespace: input.Namespace,
+	}
+	_, err := controllerutil.CreateOrUpdate(ctx, c, provider, func() error {
+		if provider.Annotations == nil {
+			provider.Annotations = map[string]string{}
+		}
+		for k, v := range input.Annotations {
+			provider.Annotations[k] = v
+		}
+		provider.Spec.Type = input.Spec.Type
+		provider.Spec.SecretRef = input.Spec.SecretRef
+		return nil
+	})
+	return err
+}
+
+func createPowerDNSProvider(ctx context.Context, c client.Client) (*dnsv1alpha1.DNSProvider, error) {
+	secret := &corev1.Secret{
+		Namespace: "default",
+		Name:      "powerdns-secret",
+		Data: map[string][]byte{
+			"apiKey": []byte("aaaaaaaaabbbbbbbbccccc"),
+			"server": []byte("https://my-powerdns-server.com"),
+		},
+	}
+	if err := createClientSecret(ctx, c, secret); err != nil {
+		return nil, err
+	}
+	provider := &dnsv1alpha1.DNSProvider{
+		Namespace:   "default",
+		Name:        "powerdns",
+		Annotations: map[string]string{"dns.gardener.cloud/class": "garden"},
+		Spec: dnsv1alpha1.DNSProviderSpec{
+			Type: "powerdns",
+			SecretRef: &corev1.SecretReference{
+				Name: secret.Name,
+			},
+		},
+	}
+	if err := createClientProvider(ctx, c, provider); err != nil {
+		return nil, err
+	}
+	return provider, nil
+}
+
+func createOpenstackDesignateProvider(ctx context.Context, c client.Client) (*dnsv1alpha1.DNSProvider, error) {
+	secret := &corev1.Secret{
+		Namespace: "default",
+		Name:      "openstack-secret",
+		Data: map[string][]byte{
+			"OS_AUTH_URL":                      []byte("https://identity.other-example.com/v3/"), // not in allowed URL list
+			"OS_REGION_NAME":                   []byte("myregion"),
+			"OS_APPLICATION_CREDENTIAL_ID":     []byte("12345678"),
+			"OS_APPLICATION_CREDENTIAL_SECRET": []byte("mysecret"),
+			"OS_DOMAIN_NAME":                   []byte("mydomain"),
+			"OS_PROJECT_NAME":                  []byte("myproject"),
+		},
+	}
+	if err := createClientSecret(ctx, c, secret); err != nil {
+		return nil, err
+	}
+	provider := &dnsv1alpha1.DNSProvider{
+		Namespace:   "default",
+		Name:        "openstack",
+		Annotations: map[string]string{"dns.gardener.cloud/class": "garden"},
+		Spec: dnsv1alpha1.DNSProviderSpec{
+			Type: "openstack-designate",
+			SecretRef: &corev1.SecretReference{
+				Name: secret.Name,
+			},
+		},
+	}
+	if err := createClientProvider(ctx, c, provider); err != nil {
+		return nil, err
+	}
+	return provider, nil
+}
+
+func createGoogleCloudDNSProvider(ctx context.Context, c client.Client) (*dnsv1alpha1.DNSProvider, error) {
+	secret := &corev1.Secret{
+		Namespace: "default",
+		Name:      "google-clouddns-secret",
+		Data: map[string][]byte{
+			// token_uri is a default Google endpoint, but not in the configured allow list
+			"serviceaccount.json": []byte(`{"type": "service_account", "project_id": "my-project-123", "token_uri": "https://oauth2.googleapis.com/token"}`),
+		},
+	}
+	if err := createClientSecret(ctx, c, secret); err != nil {
+		return nil, err
+	}
+	provider := &dnsv1alpha1.DNSProvider{
+		Namespace:   "default",
+		Name:        "google-clouddns",
+		Annotations: map[string]string{"dns.gardener.cloud/class": "garden"},
+		Spec: dnsv1alpha1.DNSProviderSpec{
+			Type: "google-clouddns",
+			SecretRef: &corev1.SecretReference{
+				Name: secret.Name,
+			},
+		},
+	}
+	if err := createClientProvider(ctx, c, provider); err != nil {
+		return nil, err
+	}
+	return provider, nil
+}

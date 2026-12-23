@@ -93,6 +93,44 @@ spec:
 > Please note that the overwritten GCP `WorkloadIdentity` validation configuration is only available with the next-generation dns-controller-manager (currently enabled with the `useNextGenerationController` field in the extension provider config of the shoot manifest).
 > For the legacy dns-controller-manager, the default GCP `WorkloadIdentity` configuration is always used and cannot be overwritten.
 
+### Restricting provider endpoint URLs with allow-lists
+
+To prevent credentials from being sent to arbitrary endpoints, the URLs that tenants can specify in DNS provider secrets
+can be restricted with allow-lists in the `Extension` resource, e.g.
+
+```yaml
+apiVersion: operator.gardener.cloud/v1alpha1
+kind: Extension
+metadata:
+  name: extension-shoot-dns-service
+spec:
+  deployment:
+    extension:
+      values:
+        providerConfig:
+          gcp:
+            allowedTokenURLs:          # restricts `token_uri` of `google-clouddns` service account credentials
+            - https://oauth2.googleapis.com/token
+          openstackDesignate:
+            allowedAuthURLs:           # restricts `OS_AUTH_URL` of `openstack-designate` providers
+            - https://identity-3.example.com
+          gdc:
+            allowedTokenURIs:          # restricts the token URI of `gdch-dns` providers (https only)
+            - https://sts.example.com
+            allowedOrgClusterURLs:     # restricts the org cluster URL of `gdch-dns` providers (https only)
+            - https://org-cluster.example.com
+```
+
+Entries must be origin URLs (`scheme://host[:port]`, optionally with a path).
+For OpenStack Designate and GDC, only the origin is compared and a path is ignored.
+For GCP, the `token_uri` must match an entry exactly.
+An empty or missing list allows any URL, except for GCP: there it defaults to `https://oauth2.googleapis.com/token` and `https://accounts.google.com/o/oauth2/token`.
+An entry that is not a valid origin URL (or not `https` for the GDC lists) makes the next-generation dns-controller-manager fail on start-up.
+
+> [!IMPORTANT]
+> The allow-lists are only supported by the next-generation dns-controller-manager (currently enabled with the `useNextGenerationController` field in the extension provider config of the shoot manifest).
+> Shoots using the legacy dns-controller-manager do not enforce them and accept any URL.
+
 
 ## Shoot Extension
 
